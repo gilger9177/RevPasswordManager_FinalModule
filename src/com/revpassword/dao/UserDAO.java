@@ -85,6 +85,38 @@ public class UserDAO {
 
         return null; // user not found
     }
+ // 3️⃣ Update user password (Forgot Password)
+    public boolean updatePassword(String email, String newPassword) {
+
+        String sql = "UPDATE USERS SET PASSWORD = ? WHERE EMAIL = ?";
+
+        Connection con = null;
+        PreparedStatement ps = null;
+
+        try {
+            con = DBConnection.getConnection();
+            ps = con.prepareStatement(sql);
+
+            ps.setString(1, newPassword);
+            ps.setString(2, email);
+
+            int rows = ps.executeUpdate();
+            return rows > 0;
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+
+        } finally {
+            try {
+                if (ps != null) ps.close();
+                if (con != null) con.close();
+            } catch (Exception e) {
+                // ignore
+            }
+        }
+    }
+
 	
 
 }
