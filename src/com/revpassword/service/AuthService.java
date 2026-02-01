@@ -1,44 +1,41 @@
 package com.revpassword.service;
+
 import com.revpassword.dao.UserDAO;
+import com.revpassword.dao.UserDAOImpl;
 import com.revpassword.model.User;
 
 public class AuthService {
-	 private UserDAO userDAO;
 
-	    public AuthService() {
-	        this.userDAO = new UserDAO();
-	    }
+    private UserDAO userDAO;
 
-	    // Check if email exists
-	    public User findUserByEmail(String email) {
-	        return userDAO.getUserByEmail(email);
-	    }
+    public AuthService() {
+        // ✅ Service depends on interface, not implementation
+        this.userDAO = new UserDAOImpl();
+    }
 
-	    // Check password correctness
-	    public boolean isPasswordCorrect(User user, String password){
-	        return user.getPassword().equals(password);
-	        }
+    // ================= FIND USER =================
+    public User findUserByEmail(String email) {
+        return userDAO.getUserByEmail(email);
+    }
 
-	    /**
-	     * Authenticate user using email and password
-	     */
-	    public User login(String email, String password) {
+    // ================= PASSWORD CHECK =================
+    public boolean isPasswordCorrect(User user, String password) {
+        return user.getPassword().equals(password);
+    }
 
-	        // Ask DAO to fetch user
-	        User user = userDAO.getUserByEmail(email);
+    // ================= LOGIN =================
+    public User login(String email, String password) {
 
-	        // User not found
-	        if (user == null) {
-	            return null;
-	        }
+        User user = userDAO.getUserByEmail(email);
 
-	        // Password check (plain text as per project scope)
-	        if (user.getPassword().equals(password)) {
-	            return user; // login success
-	        }
+        if (user == null) {
+            return null;
+        }
 
-	        // Password mismatch
-	        return null;
-	    }
+        if (user.getPassword().equals(password)) {
+            return user; // ✅ login success
+        }
 
+        return null;
+    }
 }

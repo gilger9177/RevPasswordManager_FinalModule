@@ -3,7 +3,9 @@ package com.revpassword.service;
 import java.util.Scanner;
 
 import com.revpassword.dao.SecurityQuestionDAO;
+import com.revpassword.dao.SecurityQuestionDAOImpl;
 import com.revpassword.dao.UserDAO;
+import com.revpassword.dao.UserDAOImpl;
 import com.revpassword.model.User;
 
 public class UserService {
@@ -12,11 +14,11 @@ public class UserService {
     private SecurityQuestionDAO securityQuestionDAO;
 
     public UserService() {
-        this.userDAO = new UserDAO();
-        this.securityQuestionDAO = new SecurityQuestionDAO();
+        this.userDAO = new UserDAOImpl();
+        this.securityQuestionDAO = new SecurityQuestionDAOImpl();
     }
 
-    // ================= BASIC REGISTRATION =================
+    // ================= REGISTRATION =================
 
     public boolean registerUser(String name, String email, String password) {
 
@@ -24,8 +26,7 @@ public class UserService {
             return false;
         }
 
-        User existingUser = userDAO.getUserByEmail(email);
-        if (existingUser != null) {
+        if (userDAO.getUserByEmail(email) != null) {
             return false;
         }
 
@@ -37,8 +38,6 @@ public class UserService {
         return userDAO.registerUser(user);
     }
 
-    // ================= REGISTRATION WITH SECURITY QUESTION =================
-
     public boolean registerUserWithSecurity(
             String name,
             String email,
@@ -46,35 +45,22 @@ public class UserService {
             String question,
             String answer) {
 
-        if (name == null || email == null || password == null
-                || question == null || answer == null) {
+        if (userDAO.getUserByEmail(email) != null) {
+            System.out.println("❌ Email already exists.");
             return false;
         }
 
-        // Check duplicate email
-        User existingUser = userDAO.getUserByEmail(email);
-        if (existingUser != null) {
-            return false;
-        }
-
-        // Save user
         User user = new User();
         user.setName(name);
         user.setEmail(email);
         user.setPassword(password);
 
-        boolean userSaved = userDAO.registerUser(user);
-        if (!userSaved) {
-            return false;
-        }
+        boolean saved = userDAO.registerUser(user);
+        if (!saved) return false;
 
-        // Fetch generated USER_ID
         User savedUser = userDAO.getUserByEmail(email);
-        if (savedUser == null) {
-            return false;
-        }
+        if (savedUser == null) return false;
 
-        // Save security question
         return securityQuestionDAO.saveSecurityQuestion(
                 savedUser.getUserId(), question, answer);
     }
@@ -84,34 +70,23 @@ public class UserService {
     public boolean resetPasswordWithSecurity(String email, Scanner scanner) {
 
         User user = userDAO.getUserByEmail(email);
-        if (user == null) {
-            return false;
-        }
+        if (user == null) return false;
 
-        // Fetch security question
         String question =
                 securityQuestionDAO.getQuestionByUserId(user.getUserId());
 
-        if (question == null) {
-            System.out.println("❌ No security question found.");
-            return false;
-        }
+        if (question == null) return false;
 
         System.out.println("Security Question:");
         System.out.println(question);
         System.out.print("Enter your answer: ");
-        String userAnswer = scanner.nextLine();
+        String answer = scanner.nextLine();
 
-        boolean answerCorrect =
-                securityQuestionDAO.verifyAnswer(
-                        user.getUserId(), userAnswer);
-
-        if (!answerCorrect) {
+        if (!securityQuestionDAO.verifyAnswer(user.getUserId(), answer)) {
             System.out.println("❌ Incorrect answer.");
             return false;
         }
 
-        // Reset password
         System.out.print("Enter new password: ");
         String newPassword = scanner.nextLine();
 
@@ -124,5 +99,33 @@ public class UserService {
         }
 
         return userDAO.updatePassword(email, newPassword);
+    }
+
+    // ================= EDIT PROFILE =================
+
+    public boolean updateFirstName(int userId, String firstName) {
+        return userDAO.updateFirstName(userId, firstName);
+    }
+
+    public boolean updateLastName(int userId, String lastName) {
+        return userDAO.updateLastName(userId, lastName);
+    }
+
+    public boolean updateEmail(int userId, String email) {
+        return userDAO.updateEmail(userId, email);
+    }
+
+    public boolean updateSecurityQuestion(
+            int userId,
+            String question,
+            String answer) {
+
+        return securityQuestionDAO.updateSecurityQuestion(
+                userId, question, answer);
+    }
+
+    // ================= FIND USER =================
+    public User findUserByEmail(String email) {
+        return userDAO.getUserByEmail(email);
     }
 }
